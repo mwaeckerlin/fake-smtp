@@ -4,7 +4,8 @@ services:
     image: mwaeckerlin/fake-smtp
     build: .
     ports:
-      - "${FAKE_SMTP_PORT:-2525}:25"
+      # every address of the host, IPv4 and IPv6, unless BIND_ADDRESS names one
+      - "${BIND_ADDRESS:+${BIND_ADDRESS:-}:}${FAKE_SMTP_PORT:-2525}:25"
     volumes:
       - mails:/mails
 

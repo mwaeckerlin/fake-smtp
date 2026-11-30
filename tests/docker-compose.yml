@@ -18,17 +18,15 @@ services:
       - readonly:/mails:ro
 
   tester:
-    image: python:3.12-slim
+    build:
+      context: e2e
     profiles:
       - tester
     depends_on:
       - fake-smtp
       - fake-smtp-readonly
-    working_dir: /tests
     volumes:
-      - ./e2e:/tests:ro
       - mails:/mails:ro
-    command: ["python", "-u", "test_smtp.py"]
 
 volumes:
   mails:

@@ -20,20 +20,18 @@ npm run start:daemon  # background
 Then send a test mail:
 
 ```bash
-swaks --to test@example.com --from sender@example.com \
-      --server localhost --port 2525
+swaks --to test@example.com --from sender@example.com --server localhost --port 2525
 ```
 
 Or with plain netcat:
 
 ```bash
-{ echo -e "EHLO test\r\nMAIL FROM:<a@b.com>\r\nRCPT TO:<x@y.com>\r\nDATA\r\nSubject: hi\r\n\r\nBody\r\n.\r\nQUIT\r\n"; sleep 1; } \
-  | nc localhost 2525
+{ echo -e "EHLO test\r\nMAIL FROM:<a@b.com>\r\nRCPT TO:<x@y.com>\r\nDATA\r\nSubject: hi\r\n\r\nBody\r\n.\r\nQUIT\r\n"; sleep 1; } | nc localhost 2525
 ```
 
 ## Behaviour
 
-- Listens on port **25** inside the container (mapped to `FAKE_SMTP_PORT`, default **2525**)
+- Listens on port **25** inside the container (mapped to `FAKE_SMTP_PORT`, default **2525**, on every address of the host unless `BIND_ADDRESS` names one)
 - Accepts every `MAIL FROM` / `RCPT TO` without authentication or TLS
 - On `DATA`: writes the full raw message to `/mails/<timestamp>-<from>-<to>.txt`; a `/` or control character in an address becomes `_`, so every file stays in `/mails`; the leading dot of a dot-stuffed line is removed
 - Answers `451` instead of `250` when the mail cannot be written, e.g. on a read-only volume
@@ -49,11 +47,11 @@ The image has no shell, so the mails are read through the volume, from another c
 
 ```bash
 # the SMTP log
-$ docker compose logs -f fake-smtp
+docker compose logs -f fake-smtp
 
 # list and read received mails through the volume
-$ docker run --rm -v fake-smtp_mails:/mails:ro mwaeckerlin/very-base ls /mails/
-$ docker run --rm -v fake-smtp_mails:/mails:ro mwaeckerlin/very-base cat /mails/<filename>
+docker run --rm -v fake-smtp_mails:/mails:ro mwaeckerlin/very-base ls /mails/
+docker run --rm -v fake-smtp_mails:/mails:ro mwaeckerlin/very-base cat /mails/<filename>
 ```
 
 The volume name is `<project>_mails`, where `<project>` is the name of the compose project.
@@ -63,6 +61,7 @@ The volume name is `<project>_mails`, where `<project>` is the name of the compo
 | Variable | Default | Description |
 |---|---|---|
 | `FAKE_SMTP_PORT` | `2525` | Host port mapped to container port 25 |
+| `BIND_ADDRESS` | unset | Address of the host the port is published on; unset or empty publishes it on every address, IPv4 and IPv6, `127.0.0.1` on the local machine alone, an IPv6 address stands in brackets such as `[::1]`, and `0.0.0.0` publishes on every IPv4 address and on no IPv6 address |
 
 ## Using in docker-compose
 
@@ -73,7 +72,7 @@ services:
   fake-smtp:
     image: mwaeckerlin/fake-smtp
     ports:
-      - "${FAKE_SMTP_PORT:-2525}:25"
+      - "${BIND_ADDRESS:+${BIND_ADDRESS:-}:}${FAKE_SMTP_PORT:-2525}:25"
     volumes:
       - mails:/mails
 
@@ -115,8 +114,10 @@ Then in your test:
 ## Development
 
 ```bash
-$ npm run build
-$ npm test
+npm run build
+npm test
 ```
 
-`npm test` checks the feature register ([FEATURES.md](FEATURES.md), [TESTS.md](TESTS.md)), the headless image contract, and runs an SMTP client with Python's `smtplib` and raw sockets against the server (`tests/e2e/`). The image is built and published by the reusable workflow of [mwaeckerlin/scratch](https://github.com/mwaeckerlin/scratch#publishing-on-docker-hub).
+`npm test` checks the feature register ([FEATURES.md](FEATURES.md), [TESTS.md](TESTS.md)), that every published port lies on every address of the host unless `BIND_ADDRESS` names one, the headless image contract, and runs an SMTP client with Python's `smtplib` and raw sockets against the server (`tests/e2e/`). The image is built and published by the reusable workflow of [mwaeckerlin/scratch](https://github.com/mwaeckerlin/scratch#publishing-on-docker-hub).
+
+The building blocks, the runs and the deployment are described in [ARCHITECTURE.md](ARCHITECTURE.md).

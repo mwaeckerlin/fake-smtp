@@ -15,6 +15,11 @@ Register of all tests, sorted by the [FEATURES.md](FEATURES.md) number each test
 - **F5** address_cannot_leave_the_mail_directory — `MAIL FROM:<../../../tmp/escape>` is stored inside `/mails` (regression: the address was taken into the path as it was).
 - **F6** parallel_clients_served — two clients send while a third holds an idle connection (regression: the server served one connection at a time).
 
+## Compose contract
+
+- **F9** `tests/compose-contract.sh` › docker-compose_ports_bind_address, readme_example_ports_bind_address, selftest_fixed_address_detected — every port published in `docker-compose.yml` and in the YAML examples of the README starts with `${BIND_ADDRESS:+${BIND_ADDRESS:-}:}`, and an entry without it or with a fixed default address is detected.
+- **F9** `tests/compose-contract.sh` › docker-compose_rendered_every_address, docker-compose_renders_without_warning, docker-compose_rendered_bind_address — `docker compose config` renders without a warning, and it renders every port of `docker-compose.yml` without a host address when `BIND_ADDRESS` is unset or empty, which Docker publishes on every IPv4 and IPv6 address, and with exactly the address that `BIND_ADDRESS` names when it is set.
+
 ## Image contract
 
 - **F7** `tests/image-contract.sh` › no sh, no bash, no busybox, no perl — the image is headless.
