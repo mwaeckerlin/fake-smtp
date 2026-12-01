@@ -27,3 +27,17 @@ Register of all tests, sorted by the [FEATURES.md](FEATURES.md) number each test
 ## Workflow contract
 
 - **F8** `tests/workflow-contract.sh` of `mwaeckerlin/scratch` — the reusable workflow selects exactly the images a repository publishes; this repository calls it from `.github/workflows/docker.yml`.
+
+## Runner contracts
+
+These contracts check the test tools with synthetic Docker results; they do not replace the real image and E2E checks. Run them with `npm run test:ownership`.
+
+- `tests/stack-ownership.sh` checks the actual runner and cleanup helpers with a fake Docker command. Failed container, volume or network listings, foreign owners, missing owner labels and mixed ownership leave the stack untouched. The volume/network cases include stacks with no containers and a successful cleanup control for owned resources. A held lock prevents a second invocation from changing the stack.
+- `tests/stack-ownership.sh` checks that failed initial cleanup stops startup, successful cleanup preserves a successful result, failed final cleanup makes a successful run fail, and an existing failure keeps its exit status. Image lookup failure is distinct from a successful empty listing; cleanup removes only the test image tags it owns.
+- `tests/images.sh` builds private test tags derived from the checkout path, passes those tags to the image contract, and removes them after success or failure. The ownership suite checks the exact image arguments, failed lookup/removal, contract exit status and the lock held through the operation.
+- The ownership contract checks that the Python SMTP client image ends with an unprivileged user. The real E2E suite retains its writable and read-only mail-volume cases.
+- **F7** `tests/stack-ownership.sh` exercises Docker statuses `127`, `126`, `125` and `0` through the interpreter probes of `tests/image-contract.sh`. Only `127` proves absence; a runnable program or a failed probe fails the headless check.
+
+- `tests/stack-ownership.sh`: `run_stops_before_any_test_when_the_stack_up_fails` and `run_stops_before_any_test_when_the_stack_build_fails` check the actual runner with failed server startup or client compilation. It runs no subsequent test and cleans up its owned stack.
+
+Run the full regression with `npm test`; individual groups have their own package.json scripts.

@@ -1,11 +1,18 @@
 # E2E stack for mwaeckerlin/fake-smtp: the server under test and a client
 # that speaks SMTP with Python's smtplib and raw sockets and reads the stored
 # files from the shared volume.
-name: fake-smtp-e2e
+# The project name comes from tests/run-e2e.sh (COMPOSE_PROJECT_NAME), one per
+# checkout. The machine queue attributes the containers to the run that started
+# them, and the runner removes only a stack whose containers carry its owner.
+x-labels: &labels
+  claude.machine-run: ${PACTA_LOCK_HOLDER_MACHINE:-}
+  fake-smtp.e2e-owner: ${E2E_OWNER:?run the stack through tests/run-e2e.sh}
 
 services:
+  # builds the image under test under the tag of this checkout
   fake-smtp:
-    image: mwaeckerlin/fake-smtp
+    labels: *labels
+    image: ${E2E_IMAGE:?run the stack through tests/run-e2e.sh}
     build:
       context: ..
     volumes:
@@ -13,11 +20,14 @@ services:
 
   # the same server on a mail directory it cannot write into
   fake-smtp-readonly:
-    image: mwaeckerlin/fake-smtp
+    labels: *labels
+    image: ${E2E_IMAGE:?run the stack through tests/run-e2e.sh}
+    pull_policy: never
     volumes:
       - readonly:/mails:ro
 
   tester:
+    labels: *labels
     build:
       context: e2e
     profiles:
@@ -28,6 +38,14 @@ services:
     volumes:
       - mails:/mails:ro
 
+# the volumes and the default network carry the labels of the services, so the
+# runner can tell before the removal that they belong to this checkout
+networks:
+  default:
+    labels: *labels
+
 volumes:
   mails:
+    labels: *labels
   readonly:
+    labels: *labels

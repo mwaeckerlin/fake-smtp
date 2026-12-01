@@ -1,6 +1,6 @@
 {
   "name": "@mwaeckerlin/fake-smtp",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "scripts": {
     "build": "docker compose build",
     "build:doc": "plantuml -tsvg ARCHITECTURE.md",
@@ -9,10 +9,11 @@
     "start:dev": "docker compose up --build --force-recreate --remove-orphans",
     "stop": "docker compose down",
     "deploy": "docker compose push",
-    "test": "npm run test:docs && npm run test:compose && npm run test:image && npm run test:e2e",
+    "test": "npm run test:docs && npm run test:compose && npm run test:image && npm run test:ownership && npm run test:e2e",
     "test:docs": "bash tests/docs-contract.sh",
     "test:compose": "bash tests/compose-contract.sh",
-    "test:image": "npm run build && bash tests/image-contract.sh mwaeckerlin/fake-smtp",
+    "test:image": "npm run build && bash tests/images.sh run image-contract",
+    "test:ownership": "bash tests/stack-ownership.sh",
     "test:e2e": "bash tests/run-e2e.sh"
   }
 }

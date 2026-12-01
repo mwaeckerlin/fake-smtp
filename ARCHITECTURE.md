@@ -9,17 +9,17 @@
 
 ## 1. Introduction and Goals
 
-The image is an SMTP server for tests: it accepts every mail, delivers none, and writes each one into a file.
+The image is an SMTP server for tests. It accepts messages, stores their headers and body in files, and performs no onward delivery.
 
 ### 1.1 Requirements overview
 
-Every sender and recipient is accepted on port 25 (F1), each mail lands in its own file in `/mails` (F2), the dialogue knows the commands a client needs (F3), the traffic is logged (F4), no address can place a file outside `/mails` (F5), several clients are served at once (F6). The image is [headless](#headless) (F7), published for amd64 and arm64 (F8), and its compose file publishes the port on every address of the host unless `BIND_ADDRESS` names one (F9).
+The server accepts every sender and recipient on port 25 (F1), writes message files in `/mails` (F2), supports the SMTP commands used by clients (F3), logs traffic (F4), sanitises addresses used in file names (F5) and serves concurrent clients (F6). The image is [headless](#headless) (F7), published for amd64 and arm64 (F8), and publishes its port on every host address unless `BIND_ADDRESS` selects one (F9).
 
 ### 1.2 Quality goals
 
 | Priority | Goal | Meaning here |
 | --- | --- | --- |
-| 1 | Faithful record | The stored file is the raw message the client sent |
+| 1 | Inspectable record | Stored headers and body retain the message's lines with LF endings and SMTP dot stuffing removed |
 | 2 | Safety | No mail leaves the container, no file leaves `/mails` |
 | 3 | Small surface | One static program in the image |
 
@@ -69,7 +69,7 @@ package "Container registry" {
   artifact "[[#container-registry mwaeckerlin/fake-smtp]]" as image
 }
 app --> smtp : SMTP, port 25
-smtp --> mails : one file per mail, log
+smtp --> mails : message files, log
 author --> mails : reads the files
 image --> smtp : docker pull
 @enduml
@@ -88,8 +88,9 @@ image --> smtp : docker pull
 
 ## 4. Solution Strategy
 
-- One thread per connection, so a waiting client blocks nobody.
+- One child process per connection keeps an idle client from blocking other clients.
 - The file name is built from the time and the addresses, with `/` and control characters replaced by `_`.
+- Files are opened in append mode. Messages whose timestamp and sanitised addresses produce the same name share a file.
 - A mail that cannot be written answers `451`, so the client sees the failure.
 
 ## 5. Building Block View
@@ -133,7 +134,7 @@ The run below is the one the e2e tests walk.
 
 1. A client connects to port 25 and gets `220`.
 2. `EHLO`, `MAIL FROM` and `RCPT TO` answer `250 OK`, `DATA` answers `354`.
-3. The lines up to the single dot go into a new file in `/mails`, with dot stuffing removed; the end answers `250 OK`, or `451` when the file cannot be written.
+3. The lines up to the single dot are appended to the timestamp-and-address file in `/mails`, with dot stuffing removed and LF line endings. The end receives `250 OK`, or `451` on a write failure.
 4. `QUIT` answers `221` and closes the connection.
 
 ## 7. Deployment View
@@ -143,6 +144,8 @@ The image is built and published by the workflow of the family and runs as one c
 ### 7.1 Build and publication
 
 A push to `master`, a manual start and the hourly check start `.github/workflows/docker.yml`, which calls the reusable workflow `docker-image.yml` of `mwaeckerlin/scratch`. The workflow builds every image of the compose file on one runner of the [source hosting and CI](#source-hosting) per architecture, amd64 and arm64, runs `npm test` there, pushes the tested image under an architecture tag to the [container registry](#container-registry) and then joins the architectures under the tags `latest`, `YYYYMMDD`, `<version>` and `<version>-YYYYMMDD`, the version read from `package.json`. The hourly check builds only when a parent image or a download changed, or when the published image is a week old.
+
+Architecture tags include the GitHub run ID: `latest-run<run-id>-amd64` and `latest-run<run-id>-arm64`. Other image variants use the same pattern. These staging tags remain in the registry after publication; the published runtime tags keep their existing names.
 
 ![Build and publication](architecture-deployment.svg)
 
@@ -165,9 +168,9 @@ package "Container registry" {
 }
 src --> wf : push to master,\nhourly check
 wf --> amd64 : build, npm test
-amd64 --> img : latest-amd64
+amd64 --> img : latest-run<run-id>-amd64
 wf --> arm64 : build, npm test
-arm64 --> img : latest-arm64
+arm64 --> img : latest-run<run-id>-arm64
 @enduml
 ```
 

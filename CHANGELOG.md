@@ -1,4 +1,10 @@
-# Changelog
+- 2026-12-01 **1.0.3**
+    - Test cleanup also verifies ownership of idle volumes and networks. Resources without matching ownership are retained and make the test run fail.
+    - A failed server start or test-client build stops the E2E runner before the SMTP tests and still performs checked cleanup.
+    - Publication diagrams show the run-specific architecture tags and explain that these staging tags remain in the registry. Runtime tags keep their existing names.
+    - Test runners use private image tags and ownership-checked stacks, preserve foreign resources and report cleanup failures. The SMTP test client runs without root.
+    - Interpreter absence is accepted only on Docker exit `127`; failed probes no longer pass the headless contract.
+    - The guide explains capturing and inspecting application mail, configuring the service and integrating it into tests.
 
 - 2026-11-30 **1.0.2**
     - `BIND_ADDRESS` limits the port that the compose file of this repository and the example of the README publish to one address of the host, `127.0.0.1` for the local machine alone; without it the port stays on every address, IPv4 and IPv6, as before
