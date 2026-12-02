@@ -127,6 +127,6 @@ npm test
 
 `npm test` builds its own private test images. `npm run build` separately builds the product image.
 
-`npm test` checks the feature register ([FEATURES.md](FEATURES.md), [TESTS.md](TESTS.md)), that every published port lies on every address of the host unless `BIND_ADDRESS` names one, the headless image contract, and runs an SMTP client with Python's `smtplib` and raw sockets against the server (`tests/e2e/`). The image is built and published by the reusable workflow of [mwaeckerlin/scratch](https://github.com/mwaeckerlin/scratch#publishing-on-docker-hub).
+`npm test` checks the feature register ([FEATURES.md](FEATURES.md), [TESTS.md](TESTS.md)), that no npm script of the tests builds an image, that every published port lies on every address of the host unless `BIND_ADDRESS` names one, the headless image contract, and runs an SMTP client with Python's `smtplib` and raw sockets against the server (`tests/e2e/`). The image is built and published by the reusable workflow of [mwaeckerlin/scratch](https://github.com/mwaeckerlin/scratch#publishing-on-docker-hub).
 
 [ARCHITECTURE.md](ARCHITECTURE.md) describes the server, SMTP processing and deployment.

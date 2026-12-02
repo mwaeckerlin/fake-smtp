@@ -19,7 +19,7 @@ STACK_IMAGES=("${E2E_IMAGE}")
 # stack_use <name>: the project of the stack <name> of this checkout, under its lock
 stack_use() {
     export COMPOSE_PROJECT_NAME="$1-${E2E_OWNER}"
-    local lock="${E2E_LOCK_DIR:-${TMPDIR:-/tmp}}/fake-smtp-e2e-$1-${E2E_OWNER}.lock"
+    local lock="${E2E_LOCK_DIR:-${STACK_ROOT}/build}/e2e-$1.lock"
     mkdir -p "$(dirname "${lock}")"
     exec 9> "${lock}"
     if ! flock -n 9; then
